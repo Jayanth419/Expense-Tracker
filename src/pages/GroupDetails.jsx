@@ -251,11 +251,11 @@ export default function GroupDetails() {
           Back to Groups
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full sm:w-auto items-center gap-1.5">
           <button
             type="button"
             onClick={handleExportGroupCSV}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition cursor-pointer"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1 px-2.5 sm:px-3.5 py-2 bg-transparent hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 text-slate-600" />
             Export CSV
@@ -263,7 +263,7 @@ export default function GroupDetails() {
           <button
             type="button"
             onClick={() => setIsSimplifyModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold transition cursor-pointer"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1 px-2.5 sm:px-3.5 py-2 bg-transparent hover:bg-slate-50 text-purple-700 border border-purple-200 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap"
           >
             <Sparkles className="w-3.5 h-3.5 text-purple-600" />
             Simplify Debts
@@ -276,7 +276,7 @@ export default function GroupDetails() {
                 amount: "",
               })
             }
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-xs"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1 px-2.5 sm:px-3.5 py-2 bg-transparent hover:bg-slate-50 text-emerald-700 border border-emerald-200 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap"
           >
             <Handshake className="w-3.5 h-3.5" />
             Settle Up
@@ -285,9 +285,9 @@ export default function GroupDetails() {
       </div>
 
       {/* Main Group Header Banner */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div>
+      <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
             <div className="flex items-center gap-2.5">
               <span className="px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-extrabold uppercase tracking-wider">
                 {group.category || "Trip"}
@@ -296,7 +296,7 @@ export default function GroupDetails() {
                 Created {new Date(group.created_at).toLocaleDateString()}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
+            <h1 className="text-xl sm:text-3xl font-black text-slate-900 mt-1">
               {group.name}
             </h1>
             {group.description && (
@@ -306,7 +306,7 @@ export default function GroupDetails() {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setIsEditModalOpen(true)}
@@ -335,59 +335,60 @@ export default function GroupDetails() {
         </div>
 
         {/* Group Financial Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-            <span className="text-xs font-semibold text-slate-500 block uppercase tracking-wider">
-              Total Group Spend
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-2">
+          <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl border border-slate-200/80">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-500 block uppercase tracking-wider">
+              <span className="sm:hidden">Spent</span>
+              <span className="hidden sm:inline">Total Group Spend</span>
             </span>
-            <span className="text-xl font-black text-slate-900 mt-0.5 block">
+            <span className="text-sm sm:text-xl font-black text-slate-900 mt-0.5 block truncate">
               {formatCurrency(totalGroupSpend)}
             </span>
           </div>
 
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-            <span className="text-xs font-semibold text-slate-500 block uppercase tracking-wider">
-              Your Group Balance
+          <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl border border-slate-200/80">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-500 block uppercase tracking-wider">
+              To receive
             </span>
             <div className="mt-0.5">
               {groupBalances.currentUser?.netBalance > 0.009 ? (
-                <span className="text-xl font-black text-green-600 flex items-center gap-1">
-                  <TrendingUp className="w-5 h-5 text-green-500" />+
-                  {formatCurrency(groupBalances.currentUser.netBalance)}
-                </span>
-              ) : groupBalances.currentUser?.netBalance < -0.009 ? (
-                <span className="text-xl font-black text-rose-600 flex items-center gap-1">
-                  <TrendingDown className="w-5 h-5 text-rose-500" />-
-                  {formatCurrency(
-                    Math.abs(groupBalances.currentUser.netBalance),
-                  )}
+                <span className="text-xs sm:text-xl font-black text-green-600 flex items-center gap-0.5 sm:gap-1">
+                  <TrendingUp className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-green-500" />
+                  +{formatCurrency(groupBalances.currentUser.netBalance)}
                 </span>
               ) : (
-                <span className="text-xl font-black text-slate-600 flex items-center gap-1">
-                  <CheckCircle2 className="w-5 h-5 text-slate-400" />
+                <span className="text-xs sm:text-xl font-black text-slate-600 flex items-center gap-0.5 sm:gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-slate-400" />
                   Settled (₹0.00)
                 </span>
               )}
             </div>
           </div>
 
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-            <span className="text-xs font-semibold text-slate-500 block uppercase tracking-wider">
-              Group Members
+          <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl border border-slate-200/80">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-500 block uppercase tracking-wider">
+              To pay
             </span>
-            <span className="text-xl font-black text-slate-900 mt-0.5 block">
-              {members.length} {members.length === 1 ? "Person" : "People"}
-            </span>
+            {groupBalances.currentUser?.netBalance < -0.009 ? (
+              <span className="text-xs sm:text-xl font-black text-rose-600 mt-0.5 flex items-center gap-0.5 sm:gap-1">
+                <TrendingDown className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-rose-500" />
+                {formatCurrency(Math.abs(groupBalances.currentUser.netBalance))}
+              </span>
+            ) : (
+              <span className="text-sm sm:text-xl font-black text-slate-600 mt-0.5 block">
+                {formatCurrency(0)}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 bg-white rounded-t-2xl px-4 shadow-2xs">
+      <div className="flex overflow-x-auto no-scrollbar border-b border-slate-200 bg-white rounded-t-2xl px-2 sm:px-4 shadow-2xs">
         <button
           type="button"
           onClick={() => setActiveTab("expenses")}
-          className={`py-3.5 px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
             activeTab === "expenses"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -400,7 +401,7 @@ export default function GroupDetails() {
         <button
           type="button"
           onClick={() => setActiveTab("balances")}
-          className={`py-3.5 px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
             activeTab === "balances"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -413,7 +414,7 @@ export default function GroupDetails() {
         <button
           type="button"
           onClick={() => setActiveTab("settlements")}
-          className={`py-3.5 px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
             activeTab === "settlements"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -426,7 +427,7 @@ export default function GroupDetails() {
         <button
           type="button"
           onClick={() => setActiveTab("members")}
-          className={`py-3.5 px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
             activeTab === "members"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -438,7 +439,7 @@ export default function GroupDetails() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-white rounded-b-2xl p-6 shadow-sm border border-slate-200 -mt-6">
+      <div className="bg-white rounded-b-2xl p-4 sm:p-6 shadow-sm border border-slate-200 -mt-6">
         {/* TAB 1: GROUP EXPENSES */}
         {activeTab === "expenses" && (
           <div className="space-y-4">
@@ -621,7 +622,6 @@ export default function GroupDetails() {
                           s.settled_at || s.created_at,
                         ).toLocaleDateString()}{" "}
                         • {s.payment_method}
-                        {s.notes ? ` • "${s.notes}"` : ""}
                       </p>
                     </div>
                     <span className="text-base font-black text-emerald-600">
@@ -827,8 +827,7 @@ export default function GroupDetails() {
           currentUserId={user?.id}
           onClose={() => setSelectedExpense(null)}
           onEdit={(exp) => {
-            // Navigate to home with edit
-            navigate("/home");
+            navigate("/home", { state: { editExpense: exp } });
           }}
           onDelete={(id) => deleteExpMutation.mutate(id)}
         />

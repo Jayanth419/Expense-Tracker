@@ -4,7 +4,11 @@ import { supabase } from "../supabaseClient";
  * Check if the browser supports the native Web Contacts Picker API (available on Android Chrome & supported mobile browsers)
  */
 export function isContactPickerSupported() {
-  return typeof navigator !== "undefined" && "contacts" in navigator && "select" in navigator.contacts;
+  return (
+    typeof navigator !== "undefined" &&
+    "contacts" in navigator &&
+    "select" in navigator.contacts
+  );
 }
 
 /**
@@ -24,8 +28,12 @@ export async function pickMobileContacts() {
     if (!selected || selected.length === 0) return [];
 
     return selected.map((item) => {
-      const name = Array.isArray(item.name) ? item.name[0] : item.name || "Contact";
-      const email = Array.isArray(item.email) ? item.email[0] : item.email || null;
+      const name = Array.isArray(item.name)
+        ? item.name[0]
+        : item.name || "Contact";
+      const email = Array.isArray(item.email)
+        ? item.email[0]
+        : item.email || null;
       const phone = Array.isArray(item.tel) ? item.tel[0] : item.tel || null;
 
       return {
@@ -65,7 +73,10 @@ export function parseVCF(vcfContent) {
       // FN (Full Name)
       if (trimmed.startsWith("FN:") || trimmed.startsWith("FN;")) {
         name = trimmed.replace(/^FN[^:]*:/i, "").trim();
-      } else if (!name && (trimmed.startsWith("N:") || trimmed.startsWith("N;"))) {
+      } else if (
+        !name &&
+        (trimmed.startsWith("N:") || trimmed.startsWith("N;"))
+      ) {
         const parts = trimmed.replace(/^N[^:]*:/i, "").split(";");
         const familyName = parts[0] || "";
         const givenName = parts[1] || "";
@@ -109,11 +120,19 @@ export function parseCSVContacts(csvText) {
   if (lines.length === 0) return [];
 
   const headerLine = lines[0].toLowerCase();
-  const headers = headerLine.split(",").map((h) => h.replace(/["']/g, "").trim());
+  const headers = headerLine
+    .split(",")
+    .map((h) => h.replace(/["']/g, "").trim());
 
-  let nameIdx = headers.findIndex((h) => h.includes("name") || h.includes("first"));
-  let phoneIdx = headers.findIndex((h) => h.includes("phone") || h.includes("mobile") || h.includes("tel"));
-  let emailIdx = headers.findIndex((h) => h.includes("email") || h.includes("mail"));
+  let nameIdx = headers.findIndex(
+    (h) => h.includes("name") || h.includes("first"),
+  );
+  let phoneIdx = headers.findIndex(
+    (h) => h.includes("phone") || h.includes("mobile") || h.includes("tel"),
+  );
+  let emailIdx = headers.findIndex(
+    (h) => h.includes("email") || h.includes("mail"),
+  );
 
   if (nameIdx === -1) nameIdx = 0;
   if (phoneIdx === -1 && headers.length > 1) phoneIdx = 1;
@@ -124,8 +143,10 @@ export function parseCSVContacts(csvText) {
   for (let i = 1; i < lines.length; i++) {
     const rawCols = lines[i].split(",");
     const name = rawCols[nameIdx]?.replace(/["']/g, "").trim();
-    const phone = phoneIdx !== -1 ? rawCols[phoneIdx]?.replace(/["']/g, "").trim() : null;
-    const email = emailIdx !== -1 ? rawCols[emailIdx]?.replace(/["']/g, "").trim() : null;
+    const phone =
+      phoneIdx !== -1 ? rawCols[phoneIdx]?.replace(/["']/g, "").trim() : null;
+    const email =
+      emailIdx !== -1 ? rawCols[emailIdx]?.replace(/["']/g, "").trim() : null;
 
     if (name) {
       contacts.push({
@@ -198,17 +219,43 @@ export function parsePastedContacts(text) {
 }
 
 /**
- * Save multiple contacts in batch to Supabase
+ * Save multiple contacts in batch to Supabase.
+ * Contacts whose email matches a registered user get user_id set automatically.
  */
 export async function bulkCreateContacts(ownerId, contactsList = []) {
   if (!ownerId || contactsList.length === 0) return [];
 
-  const records = contactsList.map((c) => ({
-    owner_id: ownerId,
-    name: c.name.trim(),
-    email: c.email?.trim() || null,
-    phone: c.phone?.trim() || null,
-  }));
+  // Collect unique non-null emails and look them all up in one query
+  const emails = [
+    ...new Set(
+      contactsList.map((c) => c.email?.trim().toLowerCase()).filter(Boolean),
+    ),
+  ];
+
+  let emailToUserId = {};
+  if (emails.length > 0) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, email")
+      .in("email", emails);
+
+    if (profiles) {
+      profiles.forEach((p) => {
+        emailToUserId[p.email] = p.id;
+      });
+    }
+  }
+
+  const records = contactsList.map((c) => {
+    const normalizedEmail = c.email?.trim().toLowerCase() || null;
+    return {
+      owner_id: ownerId,
+      name: c.name.trim(),
+      email: normalizedEmail,
+      phone: c.phone?.trim() || null,
+      user_id: normalizedEmail ? emailToUserId[normalizedEmail] || null : null,
+    };
+  });
 
   const { data, error } = await supabase
     .from("contacts")

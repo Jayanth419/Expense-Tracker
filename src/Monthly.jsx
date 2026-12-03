@@ -14,14 +14,14 @@ import { fetchAllExpensesAndSplits } from "./services/expenseService";
 import { formatCurrency } from "./services/calculationEngine";
 
 const COLORS = [
-  "#2563EB", // Blue
-  "#10B981", // Emerald
-  "#F59E0B", // Amber
-  "#EF4444", // Rose
-  "#8B5CF6", // Purple
-  "#EC4899", // Pink
-  "#06B6D4", // Cyan
-  "#64748B", // Slate
+  "#365B3D", // Kale green
+  "#7FA35A", // Avocado green
+  "#F39A43", // Carrot
+  "#D85B45", // Tomato
+  "#91465A", // Beetroot
+  "#A86D7C", // Soft beet
+  "#8BB8A0", // Garden mint
+  "#6F7F72", // Sage gray
 ];
 
 // Fetch categories
@@ -118,7 +118,7 @@ export default function Monthly() {
 
   const totalFilteredAmount = filteredExpenses.reduce(
     (sum, e) => sum + Number(e.amount || 0),
-    0
+    0,
   );
 
   // Month select options
@@ -130,7 +130,7 @@ export default function Monthly() {
           month: "long",
           year: "numeric",
         });
-      })
+      }),
     ),
   ];
 
@@ -200,7 +200,7 @@ export default function Monthly() {
                   outerRadius={85}
                   innerRadius={45}
                   paddingAngle={3}
-                  fill="#8884d8"
+                  fill="#365B3D"
                 >
                   {pieData.map((entry, index) => (
                     <Cell
@@ -212,9 +212,9 @@ export default function Monthly() {
                 <Tooltip
                   formatter={(value) => formatCurrency(value)}
                   contentStyle={{
-                    backgroundColor: "#fff",
+                    backgroundColor: "#FFFDF9",
                     borderRadius: "12px",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid #D9E2D7",
                     fontWeight: "bold",
                     fontSize: "12px",
                   }}
@@ -286,7 +286,7 @@ export default function Monthly() {
               .filter(
                 (e) =>
                   safeCategories.find((c) => c.id === e.category_id)?.name ===
-                  selectedCategory
+                  selectedCategory,
               )
               .map((e) => (
                 <div
@@ -299,7 +299,7 @@ export default function Monthly() {
                     </span>
                     <span className="text-[10px] text-slate-400 mt-0.5">
                       {new Date(
-                        e.expense_date || e.created_at
+                        e.expense_date || e.created_at,
                       ).toLocaleDateString()}
                       {e.is_split ? " • Split" : " • Personal"}
                     </span>

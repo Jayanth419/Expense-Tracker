@@ -1,180 +1,136 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  Home,
-  History,
-  PieChart,
-  Users,
-  Compass,
-  Scale,
-  Handshake,
-  LogOut,
-  Wallet,
-} from "lucide-react";
+import { Home, Activity, Scale, BarChart2, Users, LogOut } from "lucide-react";
+
+const NAV_ITEMS = [
+  { path: "/home", label: "Home", icon: Home },
+  { path: "/activity", label: "Activity", icon: Activity },
+  { path: "/balances", label: "Balances", icon: Scale },
+  { path: "/insights", label: "Insights", icon: BarChart2 },
+  { path: "/people", label: "People & Groups", icon: Users },
+];
 
 export default function Nav({ user, handleLogout }) {
-  const navigate = useNavigate();
   const location = useLocation();
+  const navigate = useNavigate();
 
-  const navItems = [
-    { path: "/home", label: "Home", icon: Home },
-    { path: "/monthly", label: "Monthly", icon: PieChart },
-    { path: "/history", label: "History", icon: History },
-    { path: "/contacts", label: "Contacts", icon: Users },
-    { path: "/groups", label: "Groups", icon: Compass },
-    { path: "/balances", label: "Balances", icon: Scale },
-    { path: "/settlements", label: "Settlements", icon: Handshake },
-  ];
-
-  const userEmail = user?.email || "";
   const userName =
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
-    userEmail.split("@")[0] ||
+    user?.email?.split("@")[0] ||
     "User";
+  // Show only first name on desktop to keep nav clean
+  const displayName = userName.split(" ")[0] || "You";
   const userAvatar =
     user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
 
+  const isActive = (path) => location.pathname.startsWith(path);
+
   return (
     <>
-      {/* Top Main Navigation Bar - Vibrant Blue Theme */}
-      <header className="bg-gradient-to-r from-blue-600 via-blue-600 to-indigo-600 text-white shadow-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          {/* Desktop & Tablet Layout (>= 768px) */}
-          <div className="hidden md:flex items-center justify-between h-16">
-            {/* Brand Title */}
-            <div
-              onClick={() => navigate("/home")}
-              className="flex items-center gap-2 cursor-pointer select-none"
-            >
-              <span className="text-xl font-black tracking-tight text-white">
-                Expense-Tracker
-              </span>
-            </div>
+      {/* ── Desktop / tablet top bar ── */}
+      <header className="hidden md:block bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
+        <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between gap-6">
+          {/* Brand */}
+          <span
+            onClick={() => navigate("/home")}
+            className="text-lg font-black text-indigo-600 tracking-tight cursor-pointer select-none"
+          >
+            Expense Tracker
+          </span>
 
-            {/* Desktop Navigation Links */}
-            <div className="flex items-center gap-1.5 lg:gap-2">
-              {navItems.map((item) => {
-                const isActive = location.pathname.startsWith(item.path);
+          {/* Nav links */}
+          <nav className="flex items-center gap-1">
+            {NAV_ITEMS.map(({ path, label, icon: Icon }) => (
+              <Link
+                key={path}
+                to={path}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
+                  isActive(path)
+                    ? "bg-indigo-50 text-indigo-700"
+                    : "text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {label}
+              </Link>
+            ))}
+          </nav>
 
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
-                      isActive
-                        ? "bg-white/25 text-white font-bold shadow-2xs"
-                        : "text-white/90 hover:text-white hover:bg-white/15"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* User Info & Red Logout Pill Button */}
-            <div className="flex items-center gap-3">
-              {user && (
-                <div className="hidden lg:flex items-center gap-2 text-xs font-semibold text-white/90">
-                  {userAvatar ? (
-                    <img
-                      src={userAvatar}
-                      alt={userName}
-                      className="w-7 h-7 rounded-full border border-white/40 object-cover"
-                    />
-                  ) : (
-                    <div className="w-7 h-7 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs">
-                      {userName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <span className="max-w-[100px] truncate">{userName}</span>
+          {/* User + logout */}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+              {userAvatar ? (
+                <img
+                  src={userAvatar}
+                  alt={displayName}
+                  className="w-7 h-7 rounded-full object-cover border border-gray-200"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">
+                  {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold px-4 py-1.5 rounded-md transition shadow-2xs hover:shadow cursor-pointer active:scale-95"
-              >
-                Logout
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile Layout (< 768px) Matching User's Screenshot */}
-          <div className="md:hidden py-3 space-y-2.5">
-            {/* Centered Brand Title */}
-            <div className="text-center">
-              <span
-                onClick={() => navigate("/home")}
-                className="text-lg font-black tracking-tight text-white cursor-pointer"
-              >
-                Expense-Tracker
+              <span className="max-w-[100px] truncate hidden lg:block">
+                {displayName}
               </span>
             </div>
-
-            {/* Horizontal Scrollable Navigation Links + Logout Button */}
-            <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1">
-              <div className="flex items-center gap-1.5 shrink-0">
-                {navItems.map((item) => {
-                  const isActive = location.pathname.startsWith(item.path);
-
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className={`px-2.5 py-1 rounded-md text-xs font-bold transition whitespace-nowrap ${
-                        isActive
-                          ? "bg-white/25 text-white font-extrabold"
-                          : "text-white/90 hover:text-white hover:bg-white/15"
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {/* Red Logout Button */}
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1 rounded-md transition shrink-0 cursor-pointer active:scale-95 shadow-2xs"
-              >
-                Logout
-              </button>
-            </div>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-lg transition cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Logout
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Tab Bar for Quick One-Thumb Access */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1 shadow-lg flex justify-around items-center">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = location.pathname.startsWith(item.path);
+      {/* ── Mobile top bar ── */}
+      <header className="md:hidden bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div className="px-4 h-12 flex items-center justify-between">
+          <span
+            onClick={() => navigate("/home")}
+            className="text-base font-black text-indigo-600 cursor-pointer select-none"
+          >
+            Expense Tracker
+          </span>
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">
+              {userName.charAt(0).toUpperCase()}
+            </div>
+            <button
+              onClick={handleLogout}
+              className="text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg cursor-pointer"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
 
+      {/* ── Mobile bottom tab bar ── */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 flex justify-around items-stretch h-16 safe-area-pb">
+        {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
+          const active = isActive(path);
           return (
             <Link
-              key={item.path}
-              to={item.path}
-              className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-[10px] font-bold transition ${
-                isActive
-                  ? "text-blue-600 font-extrabold"
-                  : "text-slate-500 hover:text-slate-800"
+              key={path}
+              to={path}
+              className={`flex flex-col items-center justify-center gap-0.5 flex-1 mx-1 my-1 rounded-xl text-[10px] font-semibold transition ${
+                active
+                  ? "bg-indigo-50 text-indigo-700"
+                  : "text-gray-400 hover:bg-gray-50 hover:text-gray-700"
               }`}
             >
-              <Icon
-                className={`w-4 h-4 ${
-                  isActive ? "text-blue-600 stroke-[2.5]" : "text-slate-400"
-                }`}
-              />
-              <span className="truncate max-w-[48px]">{item.label}</span>
+              <Icon className={`w-5 h-5 ${active ? "stroke-[2.5]" : ""}`} />
+              <span className="leading-tight truncate">
+                {label === "People & Groups" ? "People" : label}
+              </span>
             </Link>
           );
         })}
-      </div>
+      </nav>
     </>
   );
 }

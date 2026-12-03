@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import {
   History as HistoryIcon,
   Search,
@@ -26,6 +27,7 @@ function handleViewImage(path) {
 }
 
 export default function History() {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState("all"); // 'all' | 'personal' | 'split'
   const [selectedExpense, setSelectedExpense] = useState(null);
@@ -151,7 +153,7 @@ export default function History() {
     link.setAttribute("href", encodedUri);
     link.setAttribute(
       "download",
-      `expenses_export_${new Date().toISOString().split("T")[0]}.csv`
+      `expenses_export_${new Date().toISOString().split("T")[0]}.csv`,
     );
     document.body.appendChild(link);
     link.click();
@@ -253,7 +255,7 @@ export default function History() {
           const monthItems = groupedExpenses[month];
           const monthTotal = monthItems.reduce(
             (sum, e) => sum + Number(e.amount || 0),
-            0
+            0,
           );
 
           return (
@@ -276,7 +278,7 @@ export default function History() {
               <div className="divide-y divide-slate-100">
                 {monthItems.map((e) => {
                   const splits = safeSplits.filter(
-                    (s) => s.expense_id === e.id
+                    (s) => s.expense_id === e.id,
                   );
 
                   return (
@@ -287,7 +289,7 @@ export default function History() {
                           ...e,
                           splits,
                           Categories: safeCategories.find(
-                            (c) => c.id === e.category_id
+                            (c) => c.id === e.category_id,
                           ),
                         })
                       }
@@ -312,7 +314,7 @@ export default function History() {
                         <p className="text-xs text-slate-400 flex flex-wrap items-center gap-1.5">
                           <span>
                             {new Date(
-                              e.expense_date || e.created_at
+                              e.expense_date || e.created_at,
                             ).toLocaleDateString()}
                           </span>
                           <span>•</span>
@@ -363,7 +365,9 @@ export default function History() {
           categories={safeCategories}
           currentUserId={user?.id}
           onClose={() => setSelectedExpense(null)}
-          onEdit={() => {}}
+          onEdit={(expense) =>
+            navigate("/home", { state: { editExpense: expense } })
+          }
           onDelete={() => {}}
         />
       )}

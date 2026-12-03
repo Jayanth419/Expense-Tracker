@@ -4,21 +4,31 @@ import {
   Routes,
   Route,
   Navigate,
+  useLocation,
 } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabaseClient";
 import Nav from "./Nav";
 import Home from "./Home";
-import Monthly from "./Monthly";
-import History from "./History";
-import Contacts from "./pages/Contacts";
-import Groups from "./pages/Groups";
-import GroupDetails from "./pages/GroupDetails";
+import Activity from "./pages/Activity";
 import Balances from "./pages/Balances";
-import Settlements from "./pages/Settlements";
+import Insights from "./pages/Insights";
+import PeopleGroups from "./pages/PeopleGroups";
+import GroupDetails from "./pages/GroupDetails";
 import LoginForm from "./LoginForm";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import toast, { Toaster } from "react-hot-toast";
+
+function ScrollToTopOnPageChange() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    // Home deliberately retains its position while editing/returning to the form.
+    if (pathname !== "/home") window.scrollTo({ top: 0, behavior: "auto" });
+  }, [pathname]);
+
+  return null;
+}
 
 export default function App() {
   const queryClient = useQueryClient();
@@ -69,7 +79,7 @@ export default function App() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col justify-center items-center bg-slate-50 text-slate-600 font-semibold gap-3">
-        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-10 h-10 border-4 border-green-600 border-t-transparent rounded-full animate-spin"></div>
         <span>Loading Expense Tracker...</span>
       </div>
     );
@@ -77,7 +87,16 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-20 lg:pb-10">
+      <div
+        className="min-h-screen text-gray-900 font-sans"
+        style={{
+          backgroundImage: "url('/src/assets/backgroung_image.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundAttachment: "fixed",
+          backgroundRepeat: "no-repeat",
+        }}
+      >
         <Toaster
           position="top-center"
           reverseOrder={false}
@@ -85,30 +104,29 @@ export default function App() {
             duration: 3000,
             style: {
               borderRadius: "14px",
-              background: "#1e293b",
-              color: "#fff",
+              background: "#365B3D",
+              color: "#FFFDF9",
               fontSize: "13px",
               fontWeight: "600",
             },
           }}
         />
         <Router>
+          <ScrollToTopOnPageChange />
           {user && <Nav user={user} handleLogout={handleLogout} />}
 
-          <main className="max-w-6xl mx-auto px-4 sm:px-6 mt-6">
+          <main className="max-w-5xl mx-auto px-4 sm:px-6 mt-5">
             <Routes>
               {!user ? (
                 <Route path="*" element={<LoginForm />} />
               ) : (
                 <>
                   <Route path="/home" element={<Home />} />
-                  <Route path="/monthly" element={<Monthly />} />
-                  <Route path="/history" element={<History />} />
-                  <Route path="/contacts" element={<Contacts />} />
-                  <Route path="/groups" element={<Groups />} />
-                  <Route path="/groups/:id" element={<GroupDetails />} />
+                  <Route path="/activity" element={<Activity />} />
                   <Route path="/balances" element={<Balances />} />
-                  <Route path="/settlements" element={<Settlements />} />
+                  <Route path="/insights" element={<Insights />} />
+                  <Route path="/people" element={<PeopleGroups />} />
+                  <Route path="/groups/:id" element={<GroupDetails />} />
                   <Route path="*" element={<Navigate to="/home" replace />} />
                 </>
               )}

@@ -25,19 +25,29 @@ export default function ExpenseDetailsModal({
 }) {
   if (!expense) return null;
 
+  // An expense is editable only by the user who originally created it.
+  const canManageExpense = expense.user_id === currentUserId;
+
   const categoryName =
     categories.find((c) => c.id === expense.category_id)?.name ||
     expense.Categories?.name ||
     "Uncategorized";
 
-  const payerName =
-    expense.paid_by_name ||
-    (expense.user_id === currentUserId ? "You" : "User");
-  const isPayerCurrentUser =
-    expense.paid_by_user_id === currentUserId ||
-    (!expense.paid_by_user_id &&
-      !expense.paid_by_contact_id &&
-      expense.user_id === currentUserId);
+  const isPayerCurrentUser = expense.paid_by_user_id === currentUserId;
+  const payerSplit = expense.splits?.find(
+    (split) =>
+      split.user_id === expense.paid_by_user_id ||
+      split.contact_id === expense.paid_by_contact_id,
+  );
+  const payerName = isPayerCurrentUser
+    ? "You"
+    : expense.paid_by_name && expense.paid_by_name !== "You"
+      ? expense.paid_by_name
+      : payerSplit?.participant_name && payerSplit.participant_name !== "You"
+        ? payerSplit.participant_name
+        : !expense.is_split && expense.user_id === currentUserId
+          ? "You"
+          : "Payer not recorded";
 
   function handleViewReceipt() {
     if (!expense.expense_images) return;
@@ -64,8 +74,8 @@ export default function ExpenseDetailsModal({
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-5">
           {/* Main Title & Amount Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
-            <div>
+          <div className="flex items-start justify-between gap-3 border-b border-gray-100 pb-4">
+            <div className="min-w-0">
               <h2 className="text-xl font-bold text-gray-900">
                 {expense.title}
               </h2>
@@ -88,7 +98,7 @@ export default function ExpenseDetailsModal({
                 )}
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-right shrink-0 pt-0.5">
               <span className="text-2xl font-black text-blue-600">
                 {formatCurrency(expense.amount)}
               </span>
@@ -198,37 +208,43 @@ export default function ExpenseDetailsModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between gap-3 p-4 bg-gray-50 border-t border-gray-100">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onDelete(expense.id);
-            }}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 border border-red-200 rounded-xl transition cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" />
-            Delete
-          </button>
-          <div className="flex items-center gap-2">
+        <div
+          className={`flex items-center gap-3 p-4 bg-gray-50 border-t border-gray-100 ${canManageExpense ? "justify-between" : "justify-end"}`}
+        >
+          {canManageExpense && (
             <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onDelete(expense.id);
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 border border-red-200 rounded-xl transition cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete
+            </button>
+          )}
+          <div className="flex items-center gap-2">
+            {/* <button
               type="button"
               onClick={onClose}
               className="px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-200 bg-gray-100 rounded-xl transition cursor-pointer"
             >
               Close
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onEdit(expense);
-              }}
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition cursor-pointer"
-            >
-              <SquarePen className="w-4 h-4" />
-              Edit Expense
-            </button>
+            </button> */}
+            {canManageExpense && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEdit(expense);
+                }}
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition cursor-pointer"
+              >
+                <SquarePen className="w-4 h-4" />
+                Edit Expense
+              </button>
+            )}
           </div>
         </div>
       </div>
