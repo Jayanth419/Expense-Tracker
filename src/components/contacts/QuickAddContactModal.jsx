@@ -46,7 +46,9 @@ export default function QuickAddContactModal({
         onClose();
       }
     } catch (err) {
-      toast.error("Contact selection: " + (err.message || "Failed to pick contact"));
+      toast.error(
+        "Contact selection: " + (err.message || "Failed to pick contact"),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -84,7 +86,7 @@ export default function QuickAddContactModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-fadeIn">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
-        <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+        <div className="flex items-center justify-between px-6 py-4 bg-[#365B3D] text-white">
           <div className="flex items-center gap-2 font-bold text-lg">
             <UserPlus className="w-5 h-5" />
             Add New Contact

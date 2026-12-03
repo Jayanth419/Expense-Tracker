@@ -20,7 +20,7 @@ export default function SplitSelector(props) {
     exactAmounts = {},
     percentages = {},
     shares = {},
-    onOpenAddContact,
+    currentUserId,
   } = props;
 
   // Support both prop naming variations
@@ -53,23 +53,11 @@ export default function SplitSelector(props) {
   ];
 
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-        <label className="text-sm font-semibold text-slate-800 flex items-center gap-2">
-          <Users className="w-4 h-4 text-blue-600" />
-          Split Method
-        </label>
-        {onOpenAddContact && (
-          <button
-            type="button"
-            onClick={onOpenAddContact}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-lg transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Contact
-          </button>
-        )}
-      </div>
+    <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-4">
+      <p className="text-xs font-bold uppercase tracking-wider text-gray-500 flex items-center gap-2">
+        <Users className="w-4 h-4 text-indigo-500" />
+        Divide amount
+      </p>
 
       {/* Split Method Selector Tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -81,10 +69,10 @@ export default function SplitSelector(props) {
               key={tab.id}
               type="button"
               onClick={() => handleSplitMethodChange(tab.id)}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer ${
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition cursor-pointer ${
                 isActive
-                  ? "bg-blue-600 text-white shadow-sm font-semibold"
-                  : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200"
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -95,18 +83,25 @@ export default function SplitSelector(props) {
       </div>
 
       {/* Participants List */}
-      <div className="space-y-2.5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Split Between ({participants.length} selected)
-        </div>
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-gray-500">
+          Your share + each person's share
+        </p>
 
-        <div className="divide-y divide-slate-200 bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-200 overflow-hidden">
           {participants.length === 0 ? (
-            <div className="p-4 text-center text-sm text-slate-500">
-              No participants selected. Please select participants above.
+            <div className="p-4 text-center text-sm text-gray-400">
+              Select people to share with above.
             </div>
           ) : (
             participants.map((p) => {
+              // Always display "You" for the current user — never their name/email
+              const isCurrentUser =
+                p.isCurrentUser ||
+                p.id === "user_current" ||
+                (currentUserId && p.user_id === currentUserId);
+              const displayName = isCurrentUser ? "You" : p.name || "Person";
+
               const splitRecord = calculatedShares.find(
                 (s) =>
                   s.participant?.id === p.id ||
@@ -120,21 +115,23 @@ export default function SplitSelector(props) {
               return (
                 <div
                   key={p.id || p.key}
-                  className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition"
+                  className="p-3 flex items-center justify-between gap-3 hover:bg-gray-50 transition"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
-                      {p.name?.charAt(0).toUpperCase() || "U"}
+                    <div
+                      className={`w-8 h-8 rounded-full font-bold flex items-center justify-center text-xs shrink-0 ${
+                        isCurrentUser
+                          ? "bg-indigo-100 text-indigo-700"
+                          : "bg-gray-100 text-gray-700"
+                      }`}
+                    >
+                      {displayName.charAt(0).toUpperCase()}
                     </div>
-                    <div className="truncate">
-                      <p className="text-sm font-medium text-slate-800 truncate">
-                        {p.name} {p.isCurrentUser ? "(You)" : ""}
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 truncate">
+                        {displayName}
                       </p>
-                      {p.email && (
-                        <p className="text-xs text-slate-400 truncate">
-                          {p.email}
-                        </p>
-                      )}
+                      {/* No email/phone shown — only shown for duplicate-name disambiguation in the pill selector */}
                     </div>
                   </div>
 
@@ -255,9 +252,9 @@ export default function SplitSelector(props) {
         </div>
       </div>
 
-      {/* Live Financial Summary & Validation Bar */}
-      <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
-        <div className="flex justify-between text-xs text-slate-600 font-medium">
+      {/* Summary + validation */}
+      <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2">
+        <div className="flex justify-between text-xs text-gray-600 font-medium">
           <span>Total: {formatCurrency(totalAmount)}</span>
           <span>
             Assigned: {formatCurrency(calculation.totalAssigned || 0)}
@@ -266,26 +263,21 @@ export default function SplitSelector(props) {
             className={
               calculation.remaining === 0
                 ? "text-green-600 font-bold"
-                : "text-amber-600 font-bold"
+                : "text-orange-600 font-bold"
             }
           >
             Remaining: {formatCurrency(calculation.remaining || 0)}
           </span>
         </div>
-
-        {/* Validation Status Indicator */}
         {calculation.isValid ? (
           <div className="flex items-center gap-1.5 text-xs text-green-700 bg-green-50 px-3 py-1.5 rounded-lg border border-green-200">
             <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
-            <span>Split calculations match total expense exactly.</span>
+            Amounts match — ready to save.
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
-              {calculation.error ||
-                "Please adjust splits to match the total expense."}
-            </span>
+          <div className="flex items-center gap-1.5 text-xs text-orange-800 bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-200">
+            <AlertCircle className="w-4 h-4 text-orange-500 shrink-0" />
+            {calculation.error || "Adjust amounts so they add up to the total."}
           </div>
         )}
       </div>

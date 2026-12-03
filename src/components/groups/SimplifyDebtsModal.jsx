@@ -35,7 +35,7 @@ export default function SimplifyDebtsModal({
             settle everyone's net balances with the fewest payments.
           </p>
 
-          <div className="bg-purple-50 border border-purple-200 rounded-xl p-3 text-xs text-purple-800">
+          <div className="border border-slate-200 rounded-xl p-3 text-xs text-slate-600">
             💡 <strong>Note:</strong> Simplifying debts does not change past
             expenses. It provides suggested settlement transfers you can record
             when payments are made.
@@ -86,7 +86,7 @@ export default function SimplifyDebtsModal({
                             onClose();
                             onSettleTransaction(tx);
                           }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition cursor-pointer shadow-xs"
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-transparent hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg transition cursor-pointer"
                         >
                           <Handshake className="w-3.5 h-3.5" />
                           Record

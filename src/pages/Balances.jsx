@@ -5,12 +5,21 @@ import {
   TrendingDown,
   Scale,
   Handshake,
+  Plus,
   CheckCircle2,
-  Users,
-  Compass,
+  ArrowRight,
+  Trash2,
+  Calendar,
+  CreditCard,
 } from "lucide-react";
+import toast from "react-hot-toast";
+import { useMutation } from "@tanstack/react-query";
+import { supabase } from "../supabaseClient";
 import { fetchAllExpensesAndSplits } from "../services/expenseService";
-import { fetchSettlements } from "../services/settlementService";
+import {
+  fetchSettlements,
+  deleteSettlement,
+} from "../services/settlementService";
 import { fetchContacts } from "../services/contactService";
 import { fetchUserGroups } from "../services/groupService";
 import {
@@ -18,13 +27,12 @@ import {
   formatCurrency,
 } from "../services/calculationEngine";
 import SettleUpModal from "../components/settlements/SettleUpModal";
-import { supabase } from "../supabaseClient";
 
 export default function Balances() {
   const queryClient = useQueryClient();
-  const [settleModalConfig, setSettleModalConfig] = useState(null);
+  const [settleConfig, setSettleConfig] = useState(null);
+  const [tab, setTab] = useState("balances"); // "balances" | "history"
 
-  // Current user
   const { data: user } = useQuery({
     queryKey: ["userSession"],
     queryFn: async () => {
@@ -33,21 +41,18 @@ export default function Balances() {
     },
   });
 
-  // Contacts
   const { data: contacts = [] } = useQuery({
     queryKey: ["contacts", user?.id],
     queryFn: () => fetchContacts(user.id),
     enabled: !!user?.id,
   });
 
-  // Groups
   const { data: groups = [] } = useQuery({
     queryKey: ["groups", user?.id],
     queryFn: () => fetchUserGroups(user.id),
     enabled: !!user?.id,
   });
 
-  // Expenses & Splits
   const {
     data: expensesData = { expenses: [], splits: [] },
     isLoading: expLoading,
@@ -57,19 +62,29 @@ export default function Balances() {
     enabled: !!user?.id,
   });
 
-  // Settlements
   const { data: settlements = [], isLoading: setLoading } = useQuery({
     queryKey: ["settlements", user?.id],
     queryFn: () => fetchSettlements(user.id),
     enabled: !!user?.id,
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: deleteSettlement,
+    onSuccess: () => {
+      toast.success("Settlement deleted");
+      queryClient.invalidateQueries({ queryKey: ["settlements"] });
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (!user) return null;
+
   const safeExpenses = Array.isArray(expensesData)
     ? expensesData
     : expensesData?.expenses || [];
   const safeSplits = expensesData?.splits || [];
 
-  // Balances calculation
   const balances = calculateBalances({
     expenses: safeExpenses,
     splits: safeSplits,
@@ -78,234 +93,278 @@ export default function Balances() {
     contacts,
   });
 
-  if (expLoading || setLoading) {
-    return (
-      <div className="text-center py-16 text-slate-500">
-        Calculating balances...
-      </div>
-    );
-  }
+  const isLoading = expLoading || setLoading;
 
-  const isNetOwed = balances.netBalance > 0.009;
-  const isNetOwing = balances.netBalance < -0.009;
-  const isNetSettled = !isNetOwed && !isNetOwing;
+  // ── Net summary ──
+  const net = balances.netBalance;
+  const netPositive = net > 0.009;
+  const netNegative = net < -0.009;
 
   return (
-    <div className="space-y-6 animate-fadeIn pb-14 max-w-2xl mx-auto">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+    <div className="max-w-2xl mx-auto space-y-5 pb-24 md:pb-10">
+      {/* ── Header ── */}
+      <div className="pt-1 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-blue-600 tracking-tight flex items-center gap-2">
-            <Scale className="w-6 h-6 text-blue-600" />
-            Financial Balances
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time balance breakdown across all personal and shared expenses.
+          <h1 className="text-xl font-black text-gray-900">Balances</h1>
+          <p className="text-xs text-gray-400 mt-0.5">
+            What you "To pay" and what you "to receive".
           </p>
         </div>
-
         <button
-          type="button"
-          onClick={() => setSettleModalConfig({})}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition shadow-sm cursor-pointer"
+          onClick={() => setSettleConfig({})}
+          className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-bold transition shadow-sm cursor-pointer"
         >
-          <Handshake className="w-4 h-4" />
-          Record Settlement
+          <Plus className="w-4 h-4" />
+          <span className="hidden sm:inline">Record a payment</span>
+          <span className="sm:hidden">Settle</span>
         </button>
       </div>
 
-      {/* Global Net Balance Overview Cards - Single Row on Mobile & Desktop */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        {/* Net Balance */}
-        <div className="bg-white p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 block truncate">
-            Net Balance
-          </span>
-          <div className="mt-1">
-            {isNetOwed && (
-              <span className="text-sm sm:text-lg lg:text-xl font-black text-green-600 flex items-center gap-1 truncate">
-                <TrendingUp className="w-3.5 h-3.5 text-green-500 shrink-0 hidden xs:block" />
-                +{formatCurrency(balances.netBalance)}
-              </span>
-            )}
-            {isNetOwing && (
-              <span className="text-sm sm:text-lg lg:text-xl font-black text-rose-600 flex items-center gap-1 truncate">
-                <TrendingDown className="w-3.5 h-3.5 text-rose-500 shrink-0 hidden xs:block" />
-                -{formatCurrency(Math.abs(balances.netBalance))}
-              </span>
-            )}
-            {isNetSettled && (
-              <span className="text-sm sm:text-lg lg:text-xl font-black text-slate-600 flex items-center gap-1 truncate">
-                <CheckCircle2 className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden xs:block" />
-                ₹0.00
-              </span>
-            )}
-          </div>
-          <p className="text-[9px] sm:text-xs text-slate-400 mt-0.5 truncate">
-            {isNetOwed
-              ? "Positive balance"
-              : isNetOwing
-                ? "Negative balance"
-                : "Fully settled"}
-          </p>
-        </div>
-
-        {/* You are Owed */}
-        <div className="bg-white p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 block truncate">
-            You're Owed
-          </span>
-          <span className="text-sm sm:text-lg lg:text-xl font-black text-green-600 mt-1 block truncate">
-            {formatCurrency(balances.totalYouAreOwed)}
-          </span>
-          <p className="text-[9px] sm:text-xs text-slate-400 mt-0.5 truncate">
-            {balances.youAreOwedList.length} people
-          </p>
-        </div>
-
-        {/* You Owe */}
-        <div className="bg-white p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 block truncate">
-            You Owe
-          </span>
-          <span className="text-sm sm:text-lg lg:text-xl font-black text-rose-600 mt-1 block truncate">
-            {formatCurrency(balances.totalYouOwe)}
-          </span>
-          <p className="text-[9px] sm:text-xs text-slate-400 mt-0.5 truncate">
-            {balances.youOweList.length} people
-          </p>
-        </div>
-      </div>
-
-      {/* Two-Column List: Who Owes You & Who You Owe */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* People Who Owe You */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="font-bold text-slate-900 flex items-center gap-2 text-base">
-              <TrendingUp className="w-5 h-5 text-green-600" />
-              People Who Owe You ({balances.youAreOwedList.length})
-            </h3>
-          </div>
-
-          {balances.youAreOwedList.length === 0 ? (
-            <div className="text-center py-8 text-slate-400">
-              <CheckCircle2 className="w-8 h-8 text-slate-300 mx-auto mb-1" />
-              <p className="text-sm font-medium">
-                No one owes you money right now.
+      {/* ── Net balance banner ── */}
+      {!isLoading && (
+        <div
+          className={`rounded-2xl p-4 border ${
+            netPositive
+              ? "bg-green-50 border-green-200"
+              : netNegative
+                ? "bg-orange-50 border-orange-200"
+                : "bg-gray-50 border-gray-200"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <Scale
+              className={`w-5 h-5 ${netPositive ? "text-green-600" : netNegative ? "text-orange-500" : "text-gray-400"}`}
+            />
+            <div>
+              <p
+                className={`text-lg font-black ${netPositive ? "text-green-700" : netNegative ? "text-orange-700" : "text-gray-600"}`}
+              >
+                {netPositive
+                  ? `+${formatCurrency(net)}`
+                  : netNegative
+                    ? `-${formatCurrency(Math.abs(net))}`
+                    : "All settled up"}
+              </p>
+              <p className="text-xs text-gray-500">
+                {netPositive
+                  ? "Overall, more people owe you than you owe."
+                  : netNegative
+                    ? "Overall, you need to pay more than you'll receive."
+                    : "You have no pending amounts."}
               </p>
             </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {balances.youAreOwedList.map(({ participant, amount }) => (
-                <div
-                  key={participant.key}
-                  className="py-3 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-green-100 text-green-700 font-bold flex items-center justify-center text-sm">
-                      {participant.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">
-                        {participant.name}
-                      </p>
-                      <p className="text-xs text-green-600 font-medium">
-                        owes you {formatCurrency(amount)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSettleModalConfig({
-                        payer: participant,
-                        payee: { isCurrentUser: true },
-                        amount,
-                      })
-                    }
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition cursor-pointer shadow-2xs"
-                  >
-                    <Handshake className="w-3.5 h-3.5" />
-                    Settle
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* People You Owe */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="font-bold text-slate-900 flex items-center gap-2 text-base">
-              <TrendingDown className="w-5 h-5 text-rose-600" />
-              People You Owe ({balances.youOweList.length})
-            </h3>
           </div>
-
-          {balances.youOweList.length === 0 ? (
-            <div className="text-center py-8 text-slate-400">
-              <CheckCircle2 className="w-8 h-8 text-slate-300 mx-auto mb-1" />
-              <p className="text-sm font-medium">
-                You don't owe anyone money right now.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {balances.youOweList.map(({ participant, amount }) => (
-                <div
-                  key={participant.key}
-                  className="py-3 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 font-bold flex items-center justify-center text-sm">
-                      {participant.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">
-                        {participant.name}
-                      </p>
-                      <p className="text-xs text-rose-600 font-medium">
-                        you owe {formatCurrency(amount)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSettleModalConfig({
-                        payer: { isCurrentUser: true },
-                        payee: participant,
-                        amount,
-                      })
-                    }
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition cursor-pointer shadow-2xs"
-                  >
-                    <Handshake className="w-3.5 h-3.5" />
-                    Settle
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
+      )}
+
+      {/* ── Tabs ── */}
+      <div className="flex bg-gray-100 p-1 rounded-xl w-fit gap-1">
+        {[
+          { key: "balances", label: "Balances" },
+          { key: "history", label: "Payment history" },
+        ].map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              tab === key
+                ? "bg-white text-indigo-700 shadow-sm"
+                : "text-gray-500 hover:text-gray-800"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Settle Up Modal */}
-      {settleModalConfig && (
+      {/* ── BALANCES TAB ── */}
+      {tab === "balances" &&
+        (isLoading ? (
+          <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm text-gray-400">
+            Calculating…
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* You are owed */}
+            <section>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5 text-green-500" />
+                They need to pay you ({balances.youAreOwedList.length})
+              </h2>
+              {balances.youAreOwedList.length === 0 ? (
+                <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center">
+                  <CheckCircle2 className="w-7 h-7 text-gray-300 mx-auto mb-1" />
+                  <p className="text-sm text-gray-500">
+                    Nobody has a pending amount to pay you.
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-white border border-gray-200 rounded-2xl divide-y divide-gray-100 overflow-hidden">
+                  {balances.youAreOwedList.map(({ participant, amount }) => (
+                    <div
+                      key={participant.key}
+                      className="flex items-center gap-3 px-4 py-3"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-green-100 text-green-700 font-bold flex items-center justify-center text-sm shrink-0">
+                        {participant.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-gray-900 text-sm">
+                          {participant.name}
+                        </p>
+                        <p className="text-xs text-green-600 font-medium">
+                          to pay you {formatCurrency(amount)}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() =>
+                          setSettleConfig({
+                            payer: participant,
+                            payee: { isCurrentUser: true },
+                            amount,
+                          })
+                        }
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-green-600 hover:bg-green-700 rounded-lg transition cursor-pointer"
+                      >
+                        <Handshake className="w-3.5 h-3.5" />
+                        Mark as paid
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* You owe */}
+            <section>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
+                <TrendingDown className="w-3.5 h-3.5 text-orange-500" />
+                You need to pay ({balances.youOweList.length})
+              </h2>
+              {balances.youOweList.length === 0 ? (
+                <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center">
+                  <CheckCircle2 className="w-7 h-7 text-gray-300 mx-auto mb-1" />
+                  <p className="text-sm text-gray-500">
+                    You have no pending payments right now.
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-white border border-gray-200 rounded-2xl divide-y divide-gray-100 overflow-hidden">
+                  {balances.youOweList.map(({ participant, amount }) => (
+                    <div
+                      key={participant.key}
+                      className="flex items-center gap-3 px-4 py-3"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-orange-100 text-orange-700 font-bold flex items-center justify-center text-sm shrink-0">
+                        {participant.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-gray-900 text-sm">
+                          {participant.name}
+                        </p>
+                        <p className="text-xs text-orange-600 font-medium">
+                          pay {formatCurrency(amount)} to them
+                        </p>
+                      </div>
+                      <button
+                        onClick={() =>
+                          setSettleConfig({
+                            payer: { isCurrentUser: true },
+                            payee: participant,
+                            amount,
+                          })
+                        }
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-lg transition cursor-pointer"
+                      >
+                        <Handshake className="w-3.5 h-3.5" />
+                        Mark as paid
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        ))}
+
+      {/* ── HISTORY TAB ── */}
+      {tab === "history" &&
+        (settlements.length === 0 ? (
+          <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center space-y-1">
+            <Handshake className="w-9 h-9 text-gray-300 mx-auto" />
+            <p className="font-semibold text-gray-600 text-sm">
+              No payments recorded yet
+            </p>
+            <p className="text-xs text-gray-400">
+              Record a payment when someone pays you back or you pay them.
+            </p>
+          </div>
+        ) : (
+          <div className="bg-white border border-gray-200 rounded-2xl divide-y divide-gray-100 overflow-hidden">
+            {settlements.map((s) => (
+              <div
+                key={s.id}
+                className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50 transition"
+              >
+                <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-4 h-4 text-green-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-semibold text-gray-900 text-sm">
+                      {s.payer_name}
+                    </span>
+                    <ArrowRight className="w-3 h-3 text-gray-400 shrink-0" />
+                    <span className="font-semibold text-gray-900 text-sm">
+                      {s.payee_name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap text-xs text-gray-400">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {new Date(
+                        s.settled_at || s.created_at,
+                      ).toLocaleDateString()}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <CreditCard className="w-3 h-3" />
+                      {s.payment_method}
+                    </span>
+                    {s.groups?.name && (
+                      <span className="text-indigo-500">· {s.groups.name}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <span className="font-bold text-green-600 text-sm">
+                    {formatCurrency(s.amount)}
+                  </span>
+                  <button
+                    onClick={() => {
+                      if (window.confirm("Delete this settlement?"))
+                        deleteMutation.mutate(s.id);
+                    }}
+                    className="text-gray-300 hover:text-red-500 cursor-pointer transition p-1 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+
+      {/* ── Modal ── */}
+      {settleConfig !== null && (
         <SettleUpModal
-          isOpen={true}
-          onClose={() => setSettleModalConfig(null)}
+          isOpen
+          onClose={() => setSettleConfig(null)}
           currentUserId={user?.id}
-          currentUserName="You"
           contacts={contacts}
           groups={groups}
-          initialPayer={settleModalConfig.payer}
-          initialPayee={settleModalConfig.payee}
-          initialAmount={settleModalConfig.amount}
+          initialPayer={settleConfig.payer}
+          initialPayee={settleConfig.payee}
+          initialAmount={settleConfig.amount}
           onSettlementCreated={() => {
             queryClient.invalidateQueries({ queryKey: ["settlements"] });
             queryClient.invalidateQueries({ queryKey: ["expenses"] });

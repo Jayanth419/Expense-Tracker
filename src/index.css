@@ -1,17 +1,244 @@
 @import "tailwindcss";
 
+/* Garden Market — shared visual language */
+:root {
+  --garden-kale: #365b3d;
+  --garden-kale-deep: #29492f;
+  --garden-leaf: #3e8e5b;
+  --garden-leaf-pale: #e8f3e9;
+  --garden-tomato: #d85b45;
+  --garden-tomato-pale: #fce9e4;
+  --garden-carrot: #f39a43;
+  --garden-beet: #91465a;
+  --garden-sage-pale: #e7f1e6;
+  --garden-cream: #fff9f0;
+  --garden-white: #fffdf9;
+  --garden-ink: #24352b;
+  --garden-muted: #6f7f72;
+  --garden-border: #d9e2d7;
+  --garden-disabled: #e9eee7;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: transparent;
+    color: var(--garden-ink);
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+      sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+}
+
+/* Existing utility classes are intentionally mapped here so every route, modal,
+   empty state and form shares the same Garden Market surface without altering UI structure. */
+.bg-white {
+  background-color: var(--garden-white);
+}
+.bg-gray-50,
+.bg-slate-50 {
+  background-color: var(--garden-cream);
+}
+.bg-gray-100,
+.bg-slate-100 {
+  background-color: var(--garden-sage-pale);
+}
+.bg-gray-200,
+.bg-slate-200 {
+  background-color: var(--garden-disabled);
+}
+.bg-indigo-50,
+.bg-blue-50,
+.bg-emerald-50,
+.bg-green-50 {
+  background-color: var(--garden-sage-pale);
+}
+.bg-red-50,
+.bg-rose-50,
+.bg-orange-50 {
+  background-color: var(--garden-tomato-pale);
+}
+.bg-indigo-100,
+.bg-blue-100,
+.bg-emerald-100,
+.bg-green-100 {
+  background-color: var(--garden-leaf-pale);
+}
+.bg-indigo-600,
+.bg-blue-600,
+.bg-emerald-600,
+.bg-green-600 {
+  background-color: var(--garden-kale);
+}
+.bg-indigo-700,
+.bg-blue-700,
+.bg-emerald-700,
+.bg-green-700 {
+  background-color: var(--garden-kale-deep);
+}
+.bg-red-600,
+.bg-rose-600,
+.bg-orange-600 {
+  background-color: var(--garden-tomato);
+}
+/* Modal and avatar headers previously used direct blue/purple gradients. */
+.bg-gradient-to-r,
+.bg-gradient-to-tr {
+  background-image: none;
+  background-color: var(--garden-kale);
+}
+
+.text-gray-900,
+.text-slate-900,
+.text-gray-800,
+.text-slate-800,
+.text-gray-700,
+.text-slate-700 {
+  color: var(--garden-ink);
+}
+.text-gray-600,
+.text-slate-600,
+.text-gray-500,
+.text-slate-500,
+.text-gray-400,
+.text-slate-400 {
+  color: var(--garden-muted);
+}
+.text-indigo-600,
+.text-indigo-700,
+.text-indigo-800,
+.text-blue-600,
+.text-blue-700 {
+  color: var(--garden-kale);
+}
+.text-green-500,
+.text-green-600,
+.text-green-700,
+.text-emerald-500,
+.text-emerald-600,
+.text-emerald-700 {
+  color: var(--garden-leaf);
+}
+.text-red-500,
+.text-red-600,
+.text-red-700,
+.text-rose-600,
+.text-orange-500,
+.text-orange-600,
+.text-orange-700 {
+  color: var(--garden-tomato);
+}
+.text-indigo-200,
+.text-blue-200,
+.text-gray-300,
+.text-slate-300 {
+  color: #b9c8b9;
+}
+
+.border-gray-100,
+.border-slate-100,
+.border-gray-200,
+.border-slate-200,
+.border-gray-300,
+.border-slate-300 {
+  border-color: var(--garden-border);
+}
+.border-indigo-200,
+.border-blue-200,
+.border-green-200,
+.border-emerald-200 {
+  border-color: #bfd8c1;
+}
+.border-indigo-600,
+.border-blue-600,
+.border-green-600,
+.border-emerald-600 {
+  border-color: var(--garden-kale);
+}
+.border-red-200,
+.border-orange-200 {
+  border-color: #f2c3b7;
+}
+.divide-gray-100 > :not(:last-child),
+.divide-slate-100 > :not(:last-child) {
+  border-color: var(--garden-border);
+}
+
+.hover\:bg-gray-50:hover,
+.hover\:bg-slate-50:hover,
+.hover\:bg-gray-100:hover,
+.hover\:bg-slate-100:hover,
+.hover\:bg-indigo-50:hover,
+.hover\:bg-blue-50:hover,
+.hover\:bg-green-50:hover {
+  background-color: var(--garden-sage-pale);
+}
+.hover\:bg-indigo-700:hover,
+.hover\:bg-blue-700:hover,
+.hover\:bg-green-700:hover,
+.hover\:bg-emerald-700:hover {
+  background-color: var(--garden-kale-deep);
+}
+.hover\:bg-red-100:hover,
+.hover\:bg-red-50:hover,
+.hover\:bg-orange-50:hover {
+  background-color: var(--garden-tomato-pale);
+}
+.hover\:text-indigo-600:hover,
+.hover\:text-indigo-700:hover,
+.hover\:text-indigo-800:hover,
+.hover\:text-blue-600:hover,
+.hover\:text-green-700:hover {
+  color: var(--garden-kale);
+}
+.hover\:text-red-500:hover,
+.hover\:text-red-600:hover {
+  color: var(--garden-tomato);
+}
+.hover\:border-indigo-200:hover,
+.hover\:border-blue-200:hover,
+.hover\:border-green-300:hover,
+.hover\:border-green-400:hover {
+  border-color: var(--garden-kale);
+}
+
+.ring-indigo-400,
+.ring-blue-500,
+.ring-emerald-500 {
+  --tw-ring-color: color-mix(in srgb, var(--garden-kale) 28%, transparent);
+}
+.focus\:ring-indigo-400:focus,
+.focus\:ring-blue-500:focus,
+.focus\:ring-emerald-500:focus {
+  --tw-ring-color: color-mix(in srgb, var(--garden-kale) 28%, transparent);
+}
+input,
+select,
+textarea {
+  border-color: var(--garden-border);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--garden-kale) !important;
+  outline-color: var(--garden-kale);
+}
+input:disabled,
+select:disabled,
+textarea:disabled,
+button:disabled {
+  background-color: var(--garden-disabled);
+  color: var(--garden-muted);
+}
+.shadow-sm,
+.shadow,
+.shadow-md {
+  box-shadow: 0 4px 14px rgba(54, 91, 61, 0.08);
 }
 
 @keyframes fadeIn {
@@ -53,11 +280,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #b9c8b9;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--garden-kale);
 }
 
 /* Hide scrollbar for horizontal scroll pills */

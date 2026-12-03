@@ -127,6 +127,7 @@ export async function updateExpense(arg1, arg2, arg3) {
       paid_by_name: isSplit ? expense.paid_by_name || "You" : null,
     })
     .eq("id", expenseId)
+    .eq("user_id", userId)
     .select()
     .single();
 
@@ -178,11 +179,14 @@ export async function updateExpense(arg1, arg2, arg3) {
 }
 
 /**
- * Fetch expense details along with its splits
+ * Fetch expense details along with its splits.
+ * Works for both the expense owner and any split participant.
  */
 export async function fetchExpenseDetails(expenseId) {
   if (!expenseId) return null;
 
+  // No user_id filter here — RLS handles access control.
+  // A participant needs to read the parent expense when editing a split.
   const { data: expense, error: expError } = await supabase
     .from("Expenses")
     .select("*, Categories(*)")
@@ -210,53 +214,111 @@ export async function fetchExpenseDetails(expenseId) {
 }
 
 /**
- * Fetch all expenses (personal + split) and all splits for a user
+ * Fetch all expenses visible to a user:
+ *   1. Expenses they created (user_id = userId)
+ *   2. Split expenses where they appear as a participant in expense_splits
+ * Both sets are merged and deduplicated, then all relevant splits are fetched.
  */
 export async function fetchAllExpensesAndSplits(userId) {
   if (!userId) return { expenses: [], splits: [] };
 
-  const { data: expenses, error: expError } = await supabase
+  // --- Query 1: Expenses the user created ---
+  const { data: ownedExpenses, error: ownedError } = await supabase
     .from("Expenses")
     .select("*, Categories(*)")
+    .eq("user_id", userId)
     .order("expense_date", { ascending: false });
 
-  if (expError) {
-    console.error("Error fetching all expenses:", expError);
-    throw expError;
+  if (ownedError) {
+    console.error("Error fetching owned expenses:", ownedError);
+    throw ownedError;
   }
 
-  const splitExpenseIds = (expenses || [])
+  // --- Query 2: expense_splits rows where this user is a participant ---
+  const { data: participantSplits, error: splitError } = await supabase
+    .from("expense_splits")
+    .select("expense_id")
+    .eq("user_id", userId);
+
+  if (splitError) {
+    console.error("Error fetching participant splits:", splitError);
+  }
+
+  // Collect IDs of split expenses the user participates in but didn't create
+  const ownedIds = new Set((ownedExpenses || []).map((e) => e.id));
+  const participantExpenseIds = [
+    ...new Set(
+      (participantSplits || [])
+        .map((s) => s.expense_id)
+        .filter((id) => !ownedIds.has(id)),
+    ),
+  ];
+
+  // --- Query 3: Fetch those participant expenses if any ---
+  let participantExpenses = [];
+  if (participantExpenseIds.length > 0) {
+    const { data: pExpenses, error: pError } = await supabase
+      .from("Expenses")
+      .select("*, Categories(*)")
+      .in("id", participantExpenseIds)
+      .order("expense_date", { ascending: false });
+
+    if (pError) {
+      console.error("Error fetching participant expenses:", pError);
+    } else {
+      participantExpenses = pExpenses || [];
+    }
+  }
+
+  // Merge and sort all expenses by date descending
+  const allExpenses = [...(ownedExpenses || []), ...participantExpenses].sort(
+    (a, b) =>
+      new Date(b.expense_date || b.created_at) -
+      new Date(a.expense_date || a.created_at),
+  );
+
+  // --- Query 4: Fetch all splits for every split expense found ---
+  const allSplitExpenseIds = allExpenses
     .filter((e) => e.is_split)
     .map((e) => e.id);
-  let splits = [];
 
-  if (splitExpenseIds.length > 0) {
+  let splits = [];
+  if (allSplitExpenseIds.length > 0) {
     const { data: splitsData, error: splitsError } = await supabase
       .from("expense_splits")
       .select("*")
-      .in("expense_id", splitExpenseIds);
+      .in("expense_id", allSplitExpenseIds);
 
     if (splitsError) {
-      console.error("Error fetching splits for user:", splitsError);
+      console.error("Error fetching splits:", splitsError);
     } else {
       splits = splitsData || [];
     }
   }
 
-  return { expenses: expenses || [], splits };
+  return { expenses: allExpenses, splits };
 }
 
 /**
  * Delete an expense and its splits
  */
 export async function deleteExpense(expenseId) {
-  const { error } = await supabase
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData?.user?.id;
+  if (!userId) throw new Error("You must be signed in to delete an expense.");
+
+  const { data, error } = await supabase
     .from("Expenses")
     .delete()
-    .eq("id", expenseId);
+    .eq("id", expenseId)
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
   if (error) {
     console.error("Error deleting expense:", error);
     throw error;
   }
+  if (!data)
+    throw new Error("Only the expense creator can delete this expense.");
   return true;
 }
