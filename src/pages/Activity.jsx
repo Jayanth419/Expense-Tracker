@@ -35,7 +35,7 @@ function monthLabel(dateStr) {
 function groupByMonth(items) {
   const map = {};
   items.forEach((item) => {
-    const key = monthLabel(item._date);
+    const key = monthLabel(item._sortDate);
     if (!map[key]) map[key] = [];
     map[key].push(item);
   });
@@ -101,15 +101,17 @@ export default function Activity() {
       ...e,
       _type: e.is_split ? "split" : "expense",
       _date: e.expense_date || e.created_at,
+      _sortDate: e.created_at || e.expense_date,
       _id: `exp-${e.id}`,
     })),
     ...settlements.map((s) => ({
       ...s,
       _type: "settlement",
       _date: s.settled_at || s.created_at,
+      _sortDate: s.created_at || s.settled_at,
       _id: `set-${s.id}`,
     })),
-  ].sort((a, b) => new Date(b._date) - new Date(a._date));
+  ].sort((a, b) => new Date(b._sortDate) - new Date(a._sortDate));
 
   // ── Filter ──
   const q = search.toLowerCase();
