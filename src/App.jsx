@@ -18,6 +18,7 @@ import GroupDetails from "./pages/GroupDetails";
 import LoginForm from "./LoginForm";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import toast, { Toaster } from "react-hot-toast";
+import backgroundImage from "./assets/backgroung_image.jpg";
 
 function ScrollToTopOnPageChange() {
   const { pathname } = useLocation();
@@ -90,7 +91,7 @@ export default function App() {
       <div
         className="min-h-screen text-gray-900 font-sans"
         style={{
-          backgroundImage: "url('/src/assets/backgroung_image.jpg')",
+          backgroundImage: `url(${backgroundImage})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundAttachment: "fixed",
