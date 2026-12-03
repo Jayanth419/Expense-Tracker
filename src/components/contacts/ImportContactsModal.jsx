@@ -25,6 +25,7 @@ export default function ImportContactsModal({
   onClose,
   ownerId,
   onImportComplete,
+  initialPreview = [],
 }) {
   const [activeTab, setActiveTab] = useState("device"); // 'device' | 'file' | 'paste'
   const [pastedText, setPastedText] = useState("");
@@ -42,9 +43,9 @@ export default function ImportContactsModal({
         setActiveTab("file");
       }
       setPastedText("");
-      setParsedPreview([]);
+      setParsedPreview(initialPreview);
     }
-  }, [isOpen, isNativeSupported]);
+  }, [isOpen, isNativeSupported, initialPreview]);
 
   if (!isOpen) return null;
 

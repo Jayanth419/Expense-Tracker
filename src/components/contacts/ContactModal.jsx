@@ -72,7 +72,9 @@ export default function ContactModal({
         onClose();
       }
     } catch (err) {
-      toast.error("Contact selection: " + (err.message || "Failed to access contacts"));
+      toast.error(
+        "Contact selection: " + (err.message || "Failed to access contacts"),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -164,7 +166,7 @@ export default function ContactModal({
         </div>
 
         {/* Mobile Import Options (Only on creation) */}
-        {!initialContact && (
+        {/* {!initialContact && (
           <div className="px-6 pt-5 pb-1 space-y-2 bg-slate-50 border-b border-slate-200">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
               Quick Mobile & File Import
@@ -210,7 +212,7 @@ export default function ContactModal({
               />
             </div>
           </div>
-        )}
+        )} */}
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
           <div>
@@ -279,8 +281,8 @@ export default function ContactModal({
               {isSubmitting
                 ? "Saving..."
                 : initialContact
-                ? "Update Contact"
-                : "Add Contact"}
+                  ? "Update Contact"
+                  : "Add Contact"}
             </button>
           </div>
         </form>

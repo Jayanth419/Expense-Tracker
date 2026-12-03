@@ -8,7 +8,6 @@ import {
   Calendar,
   CreditCard,
   Trash2,
-  FileText,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -74,7 +73,6 @@ export default function Settlements() {
       s.payer_name?.toLowerCase().includes(q) ||
       s.payee_name?.toLowerCase().includes(q) ||
       s.payment_method?.toLowerCase().includes(q) ||
-      s.notes?.toLowerCase().includes(q) ||
       s.groups?.name?.toLowerCase().includes(q)
     );
   });
@@ -118,7 +116,7 @@ export default function Settlements() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search settlements by person, payment method, group, notes..."
+          placeholder="Search settlements by person, payment method, or group..."
           className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-2xs"
         />
       </div>
@@ -181,12 +179,6 @@ export default function Settlements() {
                     </span>
                   )}
                 </div>
-
-                {s.notes && (
-                  <p className="text-xs text-slate-500 italic mt-0.5 flex items-center gap-1">
-                    <FileText className="w-3 h-3 text-slate-400" />"{s.notes}"
-                  </p>
-                )}
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-2 sm:pt-0">

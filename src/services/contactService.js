@@ -1,6 +1,27 @@
 import { supabase } from "../supabaseClient";
 
 /**
+ * Look up a registered user's UUID by their email via the public profiles table.
+ * Returns null if no match found.
+ */
+async function findUserIdByEmail(email) {
+  if (!email) return null;
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("email", email.trim().toLowerCase())
+    .maybeSingle();
+
+  if (error) {
+    console.warn("Profile lookup failed:", error.message);
+    return null;
+  }
+
+  return data?.id || null;
+}
+
+/**
  * Fetch all contacts owned by the user
  */
 export async function fetchContacts(userId) {
@@ -19,7 +40,9 @@ export async function fetchContacts(userId) {
 }
 
 /**
- * Add a new contact
+ * Add a new contact.
+ * If the contact has an email that matches a registered user,
+ * user_id is automatically set so splits and balances merge correctly.
  */
 export async function createContact({
   owner_id,
@@ -29,16 +52,19 @@ export async function createContact({
   avatar_url = null,
   user_id = null,
 }) {
+  // Auto-link: resolve user_id from email if not explicitly provided
+  const resolvedUserId = user_id || (await findUserIdByEmail(email));
+
   const { data, error } = await supabase
     .from("contacts")
     .insert([
       {
         owner_id,
         name: name.trim(),
-        email: email?.trim() || null,
+        email: email?.trim().toLowerCase() || null,
         phone: phone?.trim() || null,
         avatar_url: avatar_url || null,
-        user_id: user_id || null,
+        user_id: resolvedUserId,
       },
     ])
     .select()
@@ -52,16 +78,23 @@ export async function createContact({
 }
 
 /**
- * Update an existing contact
+ * Update an existing contact.
+ * Re-resolves user_id from the new email if the email changed.
  */
 export async function updateContact(contactId, updates) {
+  const resolvedUserId =
+    updates.user_id !== undefined
+      ? updates.user_id
+      : await findUserIdByEmail(updates.email);
+
   const { data, error } = await supabase
     .from("contacts")
     .update({
       name: updates.name?.trim(),
-      email: updates.email?.trim() || null,
+      email: updates.email?.trim().toLowerCase() || null,
       phone: updates.phone?.trim() || null,
       avatar_url: updates.avatar_url || null,
+      user_id: resolvedUserId,
       updated_at: new Date().toISOString(),
     })
     .eq("id", contactId)
