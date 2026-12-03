@@ -270,11 +270,13 @@ export async function fetchAllExpensesAndSplits(userId) {
     }
   }
 
-  // Merge and sort all expenses by date descending
+  // Show recently added expenses first, regardless of their transaction date.
   const allExpenses = [...(ownedExpenses || []), ...participantExpenses].sort(
     (a, b) =>
+      new Date(b.created_at || b.expense_date) -
+        new Date(a.created_at || a.expense_date) ||
       new Date(b.expense_date || b.created_at) -
-      new Date(a.expense_date || a.created_at),
+        new Date(a.expense_date || a.created_at),
   );
 
   // --- Query 4: Fetch all splits for every split expense found ---
