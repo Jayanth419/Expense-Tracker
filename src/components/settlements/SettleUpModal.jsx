@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Handshake,
@@ -13,6 +14,23 @@ import {
   formatCurrency,
 } from "../../services/calculationEngine";
 import { createSettlement } from "../../services/settlementService";
+
+function resolvePersonId(person, currentUserId) {
+  if (!person) return "";
+  if (person.key) return person.key;
+  if (person.isCurrentUser) return `user_${currentUserId}`;
+  const uid = person.userId || person.user_id || null;
+  if (uid) return `user_${uid}`;
+  const cid =
+    person.contactId ||
+    person.contact_id ||
+    (person.id && !String(person.id).startsWith("name_") ? person.id : null);
+  if (cid) {
+    return String(cid).startsWith("contact_") ? String(cid) : `contact_${cid}`;
+  }
+  if (person.id && String(person.id).startsWith("name_")) return person.id;
+  return person.name ? `name_${person.name}` : "";
+}
 
 export default function SettleUpModal({
   isOpen,
@@ -37,59 +55,118 @@ export default function SettleUpModal({
   const [groupId, setGroupId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Available participants list (Current user + Contacts)
-  const allPeople = [
-    {
-      id: `user_${currentUserId}`,
-      name: `${currentUserName} (You)`,
-      isCurrentUser: true,
-      userId: currentUserId,
-      contactId: null,
-    },
-    ...contacts.map((c) => ({
-      id: c.user_id ? `user_${c.user_id}` : `contact_${c.id}`,
-      name: c.name,
-      isCurrentUser: false,
-      userId: c.user_id || null,
-      contactId: c.id,
-    })),
-  ];
+  // Available participants list (Current user + Contacts + Group Members)
+  const allPeople = useMemo(() => {
+    const people = [
+      {
+        id: `user_${currentUserId}`,
+        name: currentUserName === "You" ? "You" : `${currentUserName} (You)`,
+        isCurrentUser: true,
+        userId: currentUserId,
+        contactId: null,
+      },
+    ];
+
+    const seen = new Set();
+    if (currentUserId) {
+      seen.add(`u:${currentUserId}`);
+    }
+
+    const addPerson = (person) => {
+      if (!person?.name) return;
+      const dedupeKey = person.userId
+        ? `u:${person.userId}`
+        : person.contactId
+          ? `c:${person.contactId}`
+          : `n:${person.name.trim().toLowerCase()}`;
+      if (seen.has(dedupeKey)) return;
+      seen.add(dedupeKey);
+      people.push(person);
+    };
+
+    const addGroupMembers = (members = []) => {
+      members.forEach((m) => {
+        addPerson({
+          id: m.registered_user_id
+            ? `user_${m.registered_user_id}`
+            : m.contact_id
+              ? `contact_${m.contact_id}`
+              : `name_${m.name}`,
+          name: m.name,
+          isCurrentUser: false,
+          userId: m.registered_user_id || null,
+          contactId: m.contact_id || null,
+        });
+      });
+    };
+
+    const selectedGroup = groupId
+      ? groups.find((g) => g.id === groupId)
+      : null;
+
+    if (selectedGroup?.group_members?.length) {
+      addGroupMembers(selectedGroup.group_members);
+    } else {
+      contacts.forEach((c) => {
+        addPerson({
+          id: c.user_id ? `user_${c.user_id}` : `contact_${c.id}`,
+          name: c.name,
+          isCurrentUser: false,
+          userId: c.user_id || null,
+          contactId: c.id,
+        });
+      });
+
+      groups.forEach((g) => {
+        if (g.group_members?.length) {
+          addGroupMembers(g.group_members);
+        }
+      });
+    }
+
+    [initialPayer, initialPayee].forEach((initPerson) => {
+      if (!initPerson || initPerson.isCurrentUser || !initPerson.name) return;
+      const uid = initPerson.userId || initPerson.user_id || null;
+      const cid =
+        initPerson.contactId ||
+        initPerson.contact_id ||
+        (!uid && initPerson.id && !String(initPerson.id).startsWith("name_")
+          ? initPerson.id
+          : null);
+      const id = resolvePersonId(initPerson, currentUserId);
+      addPerson({
+        id,
+        name: initPerson.name,
+        isCurrentUser: false,
+        userId: uid,
+        contactId: cid,
+      });
+    });
+
+    return people;
+  }, [
+    currentUserId,
+    currentUserName,
+    contacts,
+    groups,
+    groupId,
+    initialPayer,
+    initialPayee,
+  ]);
 
   useEffect(() => {
     if (isOpen) {
-      if (initialPayer) {
-        setPayerId(
-          initialPayer.key ||
-            (initialPayer.isCurrentUser
-              ? `user_${currentUserId}`
-              : initialPayer.userId
-                ? `user_${initialPayer.userId}`
-                : `contact_${initialPayer.contactId || initialPayer.id}`),
-        );
-      } else {
-        // Default payer: other contact if provided, or current user
-        setPayerId(`user_${currentUserId}`);
-      }
+      setPayerId(
+        initialPayer
+          ? resolvePersonId(initialPayer, currentUserId)
+          : `user_${currentUserId}`,
+      );
 
       if (initialPayee) {
-        setPayeeId(
-          initialPayee.key ||
-            (initialPayee.isCurrentUser
-              ? `user_${currentUserId}`
-              : initialPayee.userId
-                ? `user_${initialPayee.userId}`
-                : `contact_${initialPayee.contactId || initialPayee.id}`),
-        );
+        setPayeeId(resolvePersonId(initialPayee, currentUserId));
       } else {
-        // Default payee: first contact if available
-        const firstContact = contacts[0];
-        setPayeeId(
-          firstContact
-            ? firstContact.user_id
-              ? `user_${firstContact.user_id}`
-              : `contact_${firstContact.id}`
-            : "",
-        );
+        const firstOther = allPeople.find((p) => !p.isCurrentUser);
+        setPayeeId(firstOther ? firstOther.id : "");
       }
 
       setAmount(initialAmount ? String(initialAmount) : "");
@@ -104,8 +181,29 @@ export default function SettleUpModal({
     initialAmount,
     initialGroupId,
     currentUserId,
-    contacts,
   ]);
+
+  // Keep payerId/payeeId valid when switching groups
+  useEffect(() => {
+    if (!isOpen) return;
+    if (payerId && !allPeople.some((p) => p.id === payerId)) {
+      setPayerId(`user_${currentUserId}`);
+    }
+    if (payeeId && !allPeople.some((p) => p.id === payeeId)) {
+      const firstOther = allPeople.find((p) => !p.isCurrentUser);
+      setPayeeId(firstOther ? firstOther.id : "");
+    }
+  }, [isOpen, allPeople, payerId, payeeId, currentUserId]);
+
+  // Lock body scroll while the modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -128,12 +226,12 @@ export default function SettleUpModal({
       return;
     }
 
-    const payerObj = allPeople.find((p) => p.id === payerId) || {
-      name: "Payer",
-    };
-    const payeeObj = allPeople.find((p) => p.id === payeeId) || {
-      name: "Payee",
-    };
+    const payerObj = allPeople.find((p) => p.id === payerId);
+    const payeeObj = allPeople.find((p) => p.id === payeeId);
+    if (!payerObj || !payeeObj) {
+      toast.error("Please select valid payer and payee");
+      return;
+    }
 
     try {
       setIsSubmitting(true);
@@ -161,8 +259,8 @@ export default function SettleUpModal({
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-fadeIn">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-fadeIn">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
         <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
           <div className="flex items-center gap-2 font-bold text-lg">
@@ -320,6 +418,7 @@ export default function SettleUpModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

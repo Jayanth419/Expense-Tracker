@@ -250,6 +250,7 @@ export async function fetchGroupSettlements(groupId) {
     .from("settlements")
     .select("*")
     .eq("group_id", groupId)
+    .order("settled_at", { ascending: false })
     .order("created_at", { ascending: false });
 
   if (error) {

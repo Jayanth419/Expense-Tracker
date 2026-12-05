@@ -25,7 +25,10 @@ import toast from "react-hot-toast";
 import { supabase } from "../supabaseClient";
 import { fetchContacts, deleteContact } from "../services/contactService";
 import { fetchUserGroups } from "../services/groupService";
-import { fetchAllExpensesAndSplits } from "../services/expenseService";
+import {
+  fetchAllExpensesAndSplits,
+  deleteExpense,
+} from "../services/expenseService";
 import { fetchSettlements } from "../services/settlementService";
 import {
   calculateBalances,
@@ -55,7 +58,7 @@ const GROUP_ICONS = {
 export default function PeopleGroups() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState("people"); // "people" | "groups"
+  const [tab, setTab] = useState("groups"); // "people" | "groups"
   const [search, setSearch] = useState("");
   const [showAddContact, setShowAddContact] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -96,6 +99,17 @@ export default function PeopleGroups() {
     queryKey: ["settlements", user?.id],
     queryFn: () => fetchSettlements(user.id),
     enabled: !!user?.id,
+  });
+
+  const deleteExpenseMutation = useMutation({
+    mutationFn: deleteExpense,
+    onSuccess: () => {
+      toast.success("Expense deleted");
+      setViewingExpense(null);
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["groupExpenses"] });
+    },
+    onError: (err) => toast.error(err.message),
   });
 
   const deleteMutation = useMutation({
@@ -517,12 +531,15 @@ export default function PeopleGroups() {
           onClose={() => setSettleConfig(null)}
           currentUserId={user?.id}
           contacts={contacts}
+          groups={groups}
           initialPayer={settleConfig.payer}
           initialPayee={settleConfig.payee}
           initialAmount={settleConfig.amount}
           onSettlementCreated={() => {
             queryClient.invalidateQueries({ queryKey: ["settlements"] });
             queryClient.invalidateQueries({ queryKey: ["expenses"] });
+            queryClient.invalidateQueries({ queryKey: ["groupSettlements"] });
+            queryClient.invalidateQueries({ queryKey: ["groupExpenses"] });
           }}
         />
       )}
@@ -536,7 +553,11 @@ export default function PeopleGroups() {
           onEdit={(expense) =>
             navigate("/home", { state: { editExpense: expense } })
           }
-          onDelete={() => setViewingExpense(null)}
+          onDelete={(id) => {
+            if (window.confirm("Delete this expense?")) {
+              deleteExpenseMutation.mutate(id);
+            }
+          }}
         />
       )}
     </div>

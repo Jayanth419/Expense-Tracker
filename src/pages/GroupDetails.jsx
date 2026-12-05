@@ -239,7 +239,7 @@ export default function GroupDetails() {
   }
 
   return (
-    <div className="space-y-6 animate-fadeIn pb-14 max-w-2xl mx-auto">
+    <div className="space-y-6 pb-14 max-w-2xl mx-auto">
       {/* Back Button & Top Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <button
@@ -564,12 +564,12 @@ export default function GroupDetails() {
                     <div className="text-right">
                       {isPositive && (
                         <span className="text-sm font-extrabold text-green-600 block">
-                          is owed {formatCurrency(net)}
+                          To receive {formatCurrency(net)}
                         </span>
                       )}
                       {isNegative && (
                         <span className="text-sm font-extrabold text-rose-600 block">
-                          owes {formatCurrency(Math.abs(net))}
+                          To pay {formatCurrency(Math.abs(net))}
                         </span>
                       )}
                       {!isPositive && !isNegative && (
@@ -804,6 +804,7 @@ export default function GroupDetails() {
           currentUserId={user?.id}
           currentUserName="You"
           contacts={contacts}
+          groups={[group]}
           initialGroupId={group.id}
           initialPayer={settleModalConfig.payer}
           initialPayee={settleModalConfig.payee}
@@ -816,6 +817,7 @@ export default function GroupDetails() {
               queryKey: ["groupExpenses", groupId],
             });
             queryClient.invalidateQueries({ queryKey: ["settlements"] });
+            queryClient.invalidateQueries({ queryKey: ["expenses"] });
           }}
         />
       )}

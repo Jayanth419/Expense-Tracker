@@ -9,7 +9,8 @@ export async function fetchSettlements(userId) {
   const { data, error } = await supabase
     .from("settlements")
     .select("*, groups(*)")
-    .order("settled_at", { ascending: false });
+    .order("settled_at", { ascending: false })
+    .order("created_at", { ascending: false });
 
   if (error) {
     console.error("Error fetching settlements:", error);

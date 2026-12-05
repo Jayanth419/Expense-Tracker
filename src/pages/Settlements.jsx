@@ -214,6 +214,8 @@ export default function Settlements() {
         onSettlementCreated={() => {
           queryClient.invalidateQueries({ queryKey: ["settlements"] });
           queryClient.invalidateQueries({ queryKey: ["expenses"] });
+          queryClient.invalidateQueries({ queryKey: ["groupSettlements"] });
+          queryClient.invalidateQueries({ queryKey: ["groupExpenses"] });
         }}
       />
     </div>

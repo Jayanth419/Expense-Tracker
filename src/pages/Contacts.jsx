@@ -17,7 +17,10 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { fetchContacts, deleteContact } from "../services/contactService";
-import { fetchAllExpensesAndSplits } from "../services/expenseService";
+import {
+  fetchAllExpensesAndSplits,
+  deleteExpense,
+} from "../services/expenseService";
 import { fetchSettlements } from "../services/settlementService";
 import {
   calculateBalances,
@@ -83,6 +86,18 @@ export default function Contacts() {
     settlements,
     currentUserId: user?.id,
     contacts,
+  });
+
+  // Delete expense mutation
+  const deleteExpenseMutation = useMutation({
+    mutationFn: deleteExpense,
+    onSuccess: () => {
+      toast.success("Expense deleted");
+      setViewingExpense(null);
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["groupExpenses"] });
+    },
+    onError: (err) => toast.error(err.message),
   });
 
   // Delete mutation
@@ -378,9 +393,11 @@ export default function Contacts() {
           initialPayer={settleModalConfig.payer}
           initialPayee={settleModalConfig.payee}
           initialAmount={settleModalConfig.amount}
-          onSettlementRecorded={() => {
+          onSettlementCreated={() => {
             queryClient.invalidateQueries({ queryKey: ["settlements"] });
             queryClient.invalidateQueries({ queryKey: ["expenses"] });
+            queryClient.invalidateQueries({ queryKey: ["groupSettlements"] });
+            queryClient.invalidateQueries({ queryKey: ["groupExpenses"] });
           }}
         />
       )}
@@ -395,7 +412,11 @@ export default function Contacts() {
           onEdit={(expense) =>
             navigate("/home", { state: { editExpense: expense } })
           }
-          onDelete={() => {}}
+          onDelete={(id) => {
+            if (window.confirm("Delete this expense?")) {
+              deleteExpenseMutation.mutate(id);
+            }
+          }}
         />
       )}
     </div>

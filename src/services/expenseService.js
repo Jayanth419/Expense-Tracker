@@ -309,6 +309,31 @@ export async function deleteExpense(expenseId) {
   const userId = authData?.user?.id;
   if (!userId) throw new Error("You must be signed in to delete an expense.");
 
+  const { data: existing, error: fetchError } = await supabase
+    .from("Expenses")
+    .select("id, user_id")
+    .eq("id", expenseId)
+    .maybeSingle();
+
+  if (fetchError) {
+    console.error("Error verifying expense:", fetchError);
+    throw fetchError;
+  }
+  if (!existing || existing.user_id !== userId) {
+    throw new Error("Only the expense creator can delete this expense.");
+  }
+
+  // Explicitly remove all split records so all involved users' to-pay / to-receive balances are cleared
+  const { error: splitsError } = await supabase
+    .from("expense_splits")
+    .delete()
+    .eq("expense_id", expenseId);
+
+  if (splitsError) {
+    console.error("Error deleting expense splits:", splitsError);
+    throw splitsError;
+  }
+
   const { data, error } = await supabase
     .from("Expenses")
     .delete()
@@ -316,11 +341,13 @@ export async function deleteExpense(expenseId) {
     .eq("user_id", userId)
     .select("id")
     .maybeSingle();
+
   if (error) {
     console.error("Error deleting expense:", error);
     throw error;
   }
-  if (!data)
+  if (!data) {
     throw new Error("Only the expense creator can delete this expense.");
+  }
   return true;
 }

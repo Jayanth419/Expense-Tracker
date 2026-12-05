@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
@@ -10,8 +10,12 @@ import {
   Clock,
   ArrowRight,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { supabase } from "../supabaseClient";
-import { fetchAllExpensesAndSplits } from "../services/expenseService";
+import {
+  fetchAllExpensesAndSplits,
+  deleteExpense,
+} from "../services/expenseService";
 import { fetchSettlements } from "../services/settlementService";
 import { fetchContacts } from "../services/contactService";
 import { formatCurrency } from "../services/calculationEngine";
@@ -45,9 +49,21 @@ function groupByMonth(items) {
 // ── Component ────────────────────────────────────────────────────────────────
 export default function Activity() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all"); // all | expenses | splits | settlements
   const [selectedItem, setSelectedItem] = useState(null); // expense detail
+
+  const deleteExpenseMutation = useMutation({
+    mutationFn: deleteExpense,
+    onSuccess: () => {
+      toast.success("Expense deleted");
+      setSelectedItem(null);
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["groupExpenses"] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
 
   const { data: user } = useQuery({
     queryKey: ["userSession"],
@@ -384,7 +400,11 @@ export default function Activity() {
           onEdit={(expense) =>
             navigate("/home", { state: { editExpense: expense } })
           }
-          onDelete={() => setSelectedItem(null)}
+          onDelete={(id) => {
+            if (window.confirm("Delete this expense?")) {
+              deleteExpenseMutation.mutate(id);
+            }
+          }}
         />
       )}
     </div>
