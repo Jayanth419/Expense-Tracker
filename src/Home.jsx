@@ -101,6 +101,7 @@ export default function Home() {
     onSuccess: () => {
       toast.success("Expense deleted");
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["groupExpenses"] });
     },
     onError: (e) => toast.error(e.message),
   });
@@ -350,6 +351,8 @@ export default function Home() {
           onSettlementCreated={() => {
             queryClient.invalidateQueries({ queryKey: ["settlements"] });
             queryClient.invalidateQueries({ queryKey: ["expenses"] });
+            queryClient.invalidateQueries({ queryKey: ["groupSettlements"] });
+            queryClient.invalidateQueries({ queryKey: ["groupExpenses"] });
           }}
         />
       )}

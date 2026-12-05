@@ -413,7 +413,7 @@ export function getParticipantKey(participant) {
  *
  * Rule:
  * For each participant:
- * net_balance = amount_paid - amount_owed + settlements_received - settlements_sent
+ * net_balance = amount_paid - amount_owed + settlements_sent - settlements_received
  *
  * @param {Object} params
  * @param {Array} params.expenses List of expenses
@@ -643,7 +643,7 @@ export function calculateBalances({
   // 3. Compute Net Balances
   const participants = Array.from(balancesMap.values()).map((p) => {
     const net =
-      p.totalPaid - p.totalOwed + p.settlementsReceived - p.settlementsSent;
+      p.totalPaid - p.totalOwed + p.settlementsSent - p.settlementsReceived;
     return {
       ...p,
       totalPaid: fromPaise(toPaise(p.totalPaid)),

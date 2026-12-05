@@ -48,7 +48,7 @@ export default function Insights() {
     enabled: !!user,
   });
 
-  const { data: expensesData = { expenses: [] }, isLoading: expLoading } =
+  const { data: expensesData = { expenses: [], splits: [] }, isLoading: expLoading } =
     useQuery({
       queryKey: ["expenses", user?.id],
       queryFn: () => fetchAllExpensesAndSplits(user?.id),
@@ -60,6 +60,15 @@ export default function Insights() {
   const safeExpenses = Array.isArray(expensesData)
     ? expensesData
     : expensesData?.expenses || [];
+  const safeSplits = expensesData?.splits || [];
+
+  const getMyExpenseAmount = (expense) => {
+    if (!expense.is_split) return Number(expense.amount || 0);
+    const mySplit = safeSplits.find(
+      (split) => split.expense_id === expense.id && split.user_id === user.id,
+    );
+    return Number(mySplit?.share_amount || 0);
+  };
 
   const monthOptions = [
     ...new Set(
@@ -80,14 +89,14 @@ export default function Insights() {
       })
     : safeExpenses;
 
-  const totalAmount = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const totalAmount = filtered.reduce((s, e) => s + getMyExpenseAmount(e), 0);
 
   const pieData = categories
     .map((cat) => ({
       name: cat.name,
       value: filtered
         .filter((e) => e.category_id === cat.id)
-        .reduce((s, e) => s + Number(e.amount || 0), 0),
+        .reduce((s, e) => s + getMyExpenseAmount(e), 0),
       catId: cat.id,
     }))
     .filter((d) => d.value > 0);
@@ -251,7 +260,7 @@ export default function Insights() {
                   .filter(
                     (e) =>
                       categories.find((c) => c.id === e.category_id)?.name ===
-                      selectedCategory,
+                        selectedCategory && getMyExpenseAmount(e) > 0,
                   )
                   .map((e) => (
                     <div
@@ -270,7 +279,7 @@ export default function Insights() {
                         </p>
                       </div>
                       <span className="font-bold text-gray-900 text-sm">
-                        {formatCurrency(e.amount)}
+                        {formatCurrency(getMyExpenseAmount(e))}
                       </span>
                     </div>
                   ))}
